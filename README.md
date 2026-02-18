@@ -63,7 +63,9 @@ For better file system access:
 
 ## 📖 Usage
 
-### Basic Usage
+### Two Ways to Use
+
+#### Option 1: TypeScript Script (Recommended for developers)
 
 ```bash
 npm start
@@ -75,6 +77,16 @@ This will:
 3. Extract all attachments or export emails as .eml files
 4. Save everything to `invoices/YYYY-MM/` folder
 5. Display a summary of results
+
+#### Option 2: macOS Shortcuts (No coding required)
+
+For non-technical users, we provide ready-to-use macOS Shortcuts:
+
+1. **No installation required** - Uses built-in Shortcuts.app
+2. **Visual interface** - No command line needed
+3. **Easy automation** - Schedule monthly runs with a few clicks
+
+See **[SHORTCUTS_GUIDE.md](SHORTCUTS_GUIDE.md)** for complete instructions.
 
 ### Available Commands
 
@@ -159,10 +171,16 @@ const config: Config = {
 
 ## 📚 Documentation
 
+### For TypeScript Users
 - **[Quick Start Guide](QUICKSTART.md)** - Get started in 3 steps
 - **[Setup Instructions](SETUP_INSTRUCTIONS.md)** - Detailed installation guide
 - **[Full Documentation](MAIL_EXTRACTOR_README.md)** - Complete reference
 - **[Examples](EXAMPLES.md)** - Customization and advanced usage examples
+
+### For Shortcuts.app Users (No Coding)
+- **[Shortcuts Guide](SHORTCUTS_GUIDE.md)** - Complete guide for macOS Shortcuts
+- **[Step-by-Step Tutorial](SHORTCUTS_STEP_BY_STEP.md)** - Detailed walkthrough
+- **[AppleScript Files](applescripts/)** - Ready-to-use scripts
 
 ## 🐛 Troubleshooting
 
