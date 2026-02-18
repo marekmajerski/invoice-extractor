@@ -40,17 +40,29 @@ Yes! You can run the TypeScript invoice extractor from macOS Shortcuts.app. This
 
 ### Step 3: Paste This Script
 
+**IMPORTANT**: Replace `YOUR_USERNAME` with your actual macOS username!
+
 ```bash
 #!/bin/zsh
 
-# Navigate to project directory (use $HOME instead of ~)
-cd $HOME/Github/invoice-extractor
+# Navigate to project directory (use FULL absolute path)
+cd /Users/YOUR_USERNAME/Github/invoice-extractor || exit 1
+
+# Load npm (if using Homebrew)
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 # Run the TypeScript extractor
 npm start 2>&1
 ```
 
-**Important**: Use `$HOME` instead of `~` because Shortcuts.app runs in a different context.
+**To find your username**: Open Terminal and run `whoami`
+
+**Example**: If your username is `marekmajerski`, use:
+```bash
+cd /Users/marekmajerski/Github/invoice-extractor || exit 1
+```
+
+**Why absolute path?**: Shortcuts.app runs in a restricted context where `~` and `$HOME` don't work correctly.
 
 ### Step 4: Add Notification
 
@@ -174,19 +186,23 @@ fi
 
 ### "no such file or directory: /var/root/Github/invoice-extractor"
 
-**Problem**: Using `~` in the path doesn't work in Shortcuts.app context
+**Problem**: Shortcuts.app runs in a restricted context where `~` and `$HOME` resolve to `/var/root` instead of your home directory.
 
-**Solution**: Use `$HOME` instead of `~`
+**Solution**: Use the **full absolute path** with your actual username
 
 ```bash
 # ❌ Wrong - doesn't work in Shortcuts
 cd ~/Github/invoice-extractor
-
-# ✅ Correct - works in Shortcuts
 cd $HOME/Github/invoice-extractor
+
+# ✅ Correct - use your actual username
+cd /Users/marekmajerski/Github/invoice-extractor
+
+# Or use this to get username dynamically (slower but works)
+cd /Users/$(stat -f%Su /dev/console)/Github/invoice-extractor
 ```
 
-All examples in this guide have been updated to use `$HOME`.
+**To find your username**: Run `whoami` in Terminal.
 
 ### "npm: command not found"
 
