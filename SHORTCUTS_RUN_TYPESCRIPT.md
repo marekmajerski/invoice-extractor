@@ -43,12 +43,14 @@ Yes! You can run the TypeScript invoice extractor from macOS Shortcuts.app. This
 ```bash
 #!/bin/zsh
 
-# Navigate to project directory
-cd ~/Github/invoice-extractor
+# Navigate to project directory (use $HOME instead of ~)
+cd $HOME/Github/invoice-extractor
 
 # Run the TypeScript extractor
 npm start 2>&1
 ```
+
+**Important**: Use `$HOME` instead of `~` because Shortcuts.app runs in a different context.
 
 ### Step 4: Add Notification
 
@@ -81,7 +83,7 @@ For a better user experience with progress updates:
 2. **Run Shell Script**
    ```bash
    #!/bin/zsh
-   cd ~/Github/invoice-extractor
+   cd $HOME/Github/invoice-extractor
    npm start 2>&1
    ```
 
@@ -111,7 +113,7 @@ To specify which month to extract:
 ```bash
 #!/bin/zsh
 
-cd ~/Github/invoice-extractor
+cd $HOME/Github/invoice-extractor
 
 # Get input month (if provided)
 MONTH="$1"
@@ -170,6 +172,22 @@ fi
 
 ## 🐛 Troubleshooting
 
+### "no such file or directory: /var/root/Github/invoice-extractor"
+
+**Problem**: Using `~` in the path doesn't work in Shortcuts.app context
+
+**Solution**: Use `$HOME` instead of `~`
+
+```bash
+# ❌ Wrong - doesn't work in Shortcuts
+cd ~/Github/invoice-extractor
+
+# ✅ Correct - works in Shortcuts
+cd $HOME/Github/invoice-extractor
+```
+
+All examples in this guide have been updated to use `$HOME`.
+
 ### "npm: command not found"
 
 **Problem**: Shell can't find npm
@@ -179,7 +197,7 @@ fi
 ```bash
 #!/bin/zsh
 
-cd ~/Github/invoice-extractor
+cd $HOME/Github/invoice-extractor
 
 # Use full path to npm (find it with: which npm)
 /usr/local/bin/npm start 2>&1
@@ -213,7 +231,7 @@ npm start 2>&1
 ```bash
 #!/bin/zsh
 
-cd ~/Github/invoice-extractor
+cd $HOME/Github/invoice-extractor
 
 # Run in background and save output
 npm start > /tmp/invoice-extract.log 2>&1 &
