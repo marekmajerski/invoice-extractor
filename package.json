@@ -8,7 +8,9 @@
     "build": "tsc mail-invoice-extractor.ts",
     "extract": "ts-node mail-invoice-extractor.ts",
     "test": "ts-node test-mail-connection.ts",
-    "test-search": "ts-node test-search.ts"
+    "test-search": "ts-node test-search.ts",
+    "find-months": "ts-node find-invoice-months.ts",
+    "debug-dates": "ts-node debug-dates.ts"
   },
   "keywords": [
     "mail",

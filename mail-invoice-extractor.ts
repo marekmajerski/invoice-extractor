@@ -148,13 +148,22 @@ function searchEmails(startDate: Date, endDate: Date, keywords: string[]): Email
     Logger.info(`Searching for emails between ${startDate.toDateString()} and ${endDate.toDateString()}...`);
     Logger.info(`Keywords: ${keywords.join(', ')}`);
 
-    const startDateStr = startDate.toISOString().split('T')[0];
-    const endDateStr = endDate.toISOString().split('T')[0];
+    // Extract date components for AppleScript
+    const startYear = startDate.getFullYear();
+    const startMonth = startDate.getMonth() + 1;
+    const startDay = startDate.getDate();
+    const endYear = endDate.getFullYear();
+    const endMonth = endDate.getMonth() + 1;
+    const endDay = endDate.getDate();
 
     // AppleScript to search emails
     const script = `
-      set startDate to date "${startDateStr}"
-      set endDate to date "${endDateStr}"
+      set startYear to ${startYear}
+      set startMonth to ${startMonth}
+      set startDay to ${startDay}
+      set endYear to ${endYear}
+      set endMonth to ${endMonth}
+      set endDay to ${endDay}
       set keywords to {"${keywords.join('", "')}"}
       set matchingEmails to {}
 
@@ -163,9 +172,41 @@ function searchEmails(startDate: Date, endDate: Date, keywords: string[]): Email
 
         repeat with msg in allMessages
           set msgDate to date received of msg
+          set msgYear to year of msgDate
+          set msgMonth to month of msgDate as integer
+          set msgDay to day of msgDate
 
           -- Check if message is in date range
-          if msgDate ≥ startDate and msgDate ≤ endDate then
+          set inRange to false
+          if msgYear > startYear and msgYear < endYear then
+            set inRange to true
+          else if msgYear = startYear and msgYear = endYear then
+            if msgMonth > startMonth and msgMonth < endMonth then
+              set inRange to true
+            else if msgMonth = startMonth and msgMonth = endMonth then
+              if msgDay ≥ startDay and msgDay ≤ endDay then
+                set inRange to true
+              end if
+            else if msgMonth = startMonth and msgDay ≥ startDay then
+              set inRange to true
+            else if msgMonth = endMonth and msgDay ≤ endDay then
+              set inRange to true
+            end if
+          else if msgYear = startYear then
+            if msgMonth > startMonth then
+              set inRange to true
+            else if msgMonth = startMonth and msgDay ≥ startDay then
+              set inRange to true
+            end if
+          else if msgYear = endYear then
+            if msgMonth < endMonth then
+              set inRange to true
+            else if msgMonth = endMonth and msgDay ≤ endDay then
+              set inRange to true
+            end if
+          end if
+
+          if inRange then
             set msgSubject to subject of msg
             set msgContent to content of msg
             set foundMatch to false
