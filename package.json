@@ -1,0 +1,42 @@
+{
+  "name": "mail-invoice-extractor",
+  "version": "1.0.0",
+  "description": "Extract invoice emails and attachments from macOS Mail.app",
+  "main": "mail-invoice-extractor.ts",
+  "scripts": {
+    "start": "ts-node mail-invoice-extractor.ts",
+    "build": "tsc mail-invoice-extractor.ts",
+    "extract": "ts-node mail-invoice-extractor.ts",
+    "test": "ts-node test-mail-connection.ts"
+  },
+  "keywords": [
+    "mail",
+    "invoice",
+    "extractor",
+    "macos",
+    "automation",
+    "applescript",
+    "typescript"
+  ],
+  "author": "Marek Majerski",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marekmajerski/invoice-extractor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/marekmajerski/invoice-extractor/issues"
+  },
+  "homepage": "https://github.com/marekmajerski/invoice-extractor#readme",
+  "dependencies": {
+    "@types/node": "^20.11.0",
+    "ts-node": "^10.9.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
+

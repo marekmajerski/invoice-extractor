@@ -1,0 +1,396 @@
+#!/usr/bin/env ts-node
+
+import { execSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+
+// Configuration
+interface Config {
+  keywords: string[];
+  outputBaseDir: string;
+}
+
+const config: Config = {
+  keywords: [
+    'invoice',
+    'faktura',
+    'credit memo',
+    'credit note',
+    'receipt',
+    'bill',
+    'statement',
+    'payment',
+    'rachunek',
+    'paragon',
+  ],
+  outputBaseDir: 'invoices',
+};
+
+// Email interface
+interface Email {
+  id: string;
+  subject: string;
+  sender: string;
+  dateReceived: Date;
+  content: string;
+  attachmentCount: number;
+}
+
+// Logger utility
+class Logger {
+  static info(message: string): void {
+    console.log(`[INFO] ${new Date().toISOString()} - ${message}`);
+  }
+
+  static error(message: string, error?: any): void {
+    console.error(`[ERROR] ${new Date().toISOString()} - ${message}`);
+    if (error) {
+      console.error(error);
+    }
+  }
+
+  static success(message: string): void {
+    console.log(`[SUCCESS] ${new Date().toISOString()} - ${message}`);
+  }
+
+  static warn(message: string): void {
+    console.warn(`[WARN] ${new Date().toISOString()} - ${message}`);
+  }
+}
+
+// Get previous month date range
+function getPreviousMonthRange(): { startDate: Date; endDate: Date; yearMonth: string } {
+  const now = new Date();
+  const firstDayCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastDayPreviousMonth = new Date(firstDayCurrentMonth.getTime() - 1);
+  const firstDayPreviousMonth = new Date(lastDayPreviousMonth.getFullYear(), lastDayPreviousMonth.getMonth(), 1);
+
+  const year = firstDayPreviousMonth.getFullYear();
+  const month = String(firstDayPreviousMonth.getMonth() + 1).padStart(2, '0');
+
+  return {
+    startDate: firstDayPreviousMonth,
+    endDate: lastDayPreviousMonth,
+    yearMonth: `${year}-${month}`,
+  };
+}
+
+// Sanitize filename
+function sanitizeFilename(filename: string): string {
+  return filename
+    .replace(/[/\\?%*:|"<>]/g, '-')
+    .replace(/\s+/g, '_')
+    .substring(0, 200);
+}
+
+// Format date for filename
+function formatDateForFilename(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+// Check if Mail.app is accessible
+function checkMailAppAccess(): boolean {
+  try {
+    Logger.info('Checking Mail.app accessibility...');
+    const script = `
+      tell application "Mail"
+        return name
+      end tell
+    `;
+    execSync(`osascript -e '${script}'`, { encoding: 'utf-8' });
+    Logger.success('Mail.app is accessible');
+    return true;
+  } catch (error) {
+    Logger.error('Mail.app is not accessible. Please ensure Mail.app is installed and you have granted necessary permissions.', error);
+    return false;
+  }
+}
+
+// Create output directory
+function createOutputDirectory(yearMonth: string): string {
+  const outputDir = path.join(config.outputBaseDir, yearMonth);
+
+  try {
+    if (!fs.existsSync(outputDir)) {
+      fs.mkdirSync(outputDir, { recursive: true });
+      Logger.success(`Created output directory: ${outputDir}`);
+    } else {
+      Logger.info(`Output directory already exists: ${outputDir}`);
+    }
+    return outputDir;
+  } catch (error) {
+    Logger.error(`Failed to create output directory: ${outputDir}`, error);
+    throw error;
+  }
+}
+
+// Build search query for AppleScript
+function buildSearchQuery(keywords: string[]): string {
+  return keywords.map(k => k.toLowerCase()).join('|');
+}
+
+// Search emails in Mail.app
+function searchEmails(startDate: Date, endDate: Date, keywords: string[]): Email[] {
+  try {
+    Logger.info(`Searching for emails between ${startDate.toDateString()} and ${endDate.toDateString()}...`);
+    Logger.info(`Keywords: ${keywords.join(', ')}`);
+
+    const startDateStr = startDate.toISOString().split('T')[0];
+    const endDateStr = endDate.toISOString().split('T')[0];
+
+    // AppleScript to search emails
+    const script = `
+      set startDate to date "${startDateStr}"
+      set endDate to date "${endDateStr}"
+      set keywords to {"${keywords.join('", "')}"}
+      set matchingEmails to {}
+
+      tell application "Mail"
+        set allMessages to messages of inbox
+
+        repeat with msg in allMessages
+          set msgDate to date received of msg
+
+          -- Check if message is in date range
+          if msgDate ≥ startDate and msgDate ≤ endDate then
+            set msgSubject to subject of msg
+            set msgContent to content of msg
+            set foundMatch to false
+
+            -- Check if any keyword matches
+            repeat with keyword in keywords
+              if msgSubject contains keyword or msgContent contains keyword then
+                set foundMatch to true
+                exit repeat
+              end if
+            end repeat
+
+            if foundMatch then
+              set msgSender to sender of msg
+              set msgId to id of msg
+              set attachmentCount to count of mail attachments of msg
+
+              set emailInfo to msgId & "|||" & msgSubject & "|||" & msgSender & "|||" & (msgDate as string) & "|||" & attachmentCount
+              set end of matchingEmails to emailInfo
+            end if
+          end if
+        end repeat
+
+        return matchingEmails
+      end tell
+    `;
+
+    // Execute AppleScript
+    const result = execSync(`osascript -e '${script.replace(/'/g, "'\\''")}'`, {
+      encoding: 'utf-8',
+      maxBuffer: 10 * 1024 * 1024 // 10MB buffer
+    });
+
+    // Parse results
+    const emails: Email[] = [];
+    const lines = result.trim().split('\n');
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+
+      const parts = line.split('|||');
+      if (parts.length >= 5) {
+        emails.push({
+          id: parts[0].trim(),
+          subject: parts[1].trim(),
+          sender: parts[2].trim(),
+          dateReceived: new Date(parts[3].trim()),
+          content: '',
+          attachmentCount: parseInt(parts[4].trim()) || 0,
+        });
+      }
+    }
+
+    Logger.success(`Found ${emails.length} matching emails`);
+    return emails;
+  } catch (error) {
+    Logger.error('Failed to search emails', error);
+    return [];
+  }
+}
+
+
+// Extract attachments from a single email
+function extractAttachments(email: Email, outputDir: string): number {
+  try {
+    if (email.attachmentCount === 0) {
+      Logger.info(`No attachments for email: ${email.subject}`);
+      return 0;
+    }
+
+    Logger.info(`Extracting ${email.attachmentCount} attachment(s) from: ${email.subject}`);
+
+    const script = `
+      tell application "Mail"
+        set msg to message id "${email.id}"
+        set attachmentList to {}
+
+        repeat with att in mail attachments of msg
+          set attName to name of att
+          set end of attachmentList to attName
+        end repeat
+
+        return attachmentList
+      end tell
+    `;
+
+    const result = execSync(`osascript -e '${script.replace(/'/g, "'\\''")}'`, {
+      encoding: 'utf-8'
+    });
+
+    const attachmentNames = result.trim().split(', ');
+    let savedCount = 0;
+
+    for (let i = 0; i < attachmentNames.length; i++) {
+      const attName = attachmentNames[i].trim();
+      if (!attName) continue;
+
+      // Create filename with sender, date, and original attachment name
+      const datePart = formatDateForFilename(email.dateReceived);
+      const senderPart = sanitizeFilename(email.sender.split('<')[0].trim());
+      const subjectPart = sanitizeFilename(email.subject);
+      const extension = path.extname(attName);
+      const baseName = path.basename(attName, extension);
+
+      const filename = `${datePart}_${senderPart}_${subjectPart}_${baseName}${extension}`;
+      const outputPath = path.join(outputDir, filename);
+
+      // Save attachment using AppleScript
+      const saveScript = `
+        tell application "Mail"
+          set msg to message id "${email.id}"
+          set att to mail attachment "${attName}" of msg
+          save att in POSIX file "${outputPath}"
+        end tell
+      `;
+
+      try {
+        execSync(`osascript -e '${saveScript.replace(/'/g, "'\\''")}'`, {
+          encoding: 'utf-8'
+        });
+        Logger.success(`Saved attachment: ${filename}`);
+        savedCount++;
+      } catch (error) {
+        Logger.error(`Failed to save attachment: ${attName}`, error);
+      }
+    }
+
+    return savedCount;
+  } catch (error) {
+    Logger.error(`Failed to extract attachments from email: ${email.subject}`, error);
+    return 0;
+  }
+}
+
+// Export email as EML file if no attachments
+function exportEmailAsEML(email: Email, outputDir: string): boolean {
+  try {
+    Logger.info(`Exporting email as EML: ${email.subject}`);
+
+    const datePart = formatDateForFilename(email.dateReceived);
+    const senderPart = sanitizeFilename(email.sender.split('<')[0].trim());
+    const subjectPart = sanitizeFilename(email.subject);
+    const filename = `${datePart}_${senderPart}_${subjectPart}.eml`;
+    const outputPath = path.join(outputDir, filename);
+
+    // AppleScript to export email
+    const script = `
+      tell application "Mail"
+        set msg to message id "${email.id}"
+        set msgSource to source of msg
+
+        set fileRef to open for access POSIX file "${outputPath}" with write permission
+        write msgSource to fileRef
+        close access fileRef
+      end tell
+    `;
+
+    execSync(`osascript -e '${script.replace(/'/g, "'\\''")}'`, {
+      encoding: 'utf-8'
+    });
+
+    Logger.success(`Exported email: ${filename}`);
+    return true;
+  } catch (error) {
+    Logger.error(`Failed to export email: ${email.subject}`, error);
+    return false;
+  }
+}
+
+// Main function
+async function main(): Promise<void> {
+  try {
+    Logger.info('=== Mail Invoice Extractor Started ===');
+
+    // Check Mail.app access
+    if (!checkMailAppAccess()) {
+      Logger.error('Cannot proceed without Mail.app access');
+      process.exit(1);
+    }
+
+    // Get previous month range
+    const { startDate, endDate, yearMonth } = getPreviousMonthRange();
+    Logger.info(`Processing emails from: ${yearMonth}`);
+    Logger.info(`Date range: ${startDate.toDateString()} to ${endDate.toDateString()}`);
+
+    // Create output directory
+    const outputDir = createOutputDirectory(yearMonth);
+
+    // Search for emails
+    const emails = searchEmails(startDate, endDate, config.keywords);
+
+    if (emails.length === 0) {
+      Logger.warn('No matching emails found');
+      Logger.info('=== Mail Invoice Extractor Completed ===');
+      return;
+    }
+
+    // Process each email
+    let totalAttachmentsSaved = 0;
+    let totalEmailsExported = 0;
+
+    for (const email of emails) {
+      Logger.info(`\nProcessing email: ${email.subject}`);
+      Logger.info(`From: ${email.sender}`);
+      Logger.info(`Date: ${email.dateReceived.toDateString()}`);
+
+      if (email.attachmentCount > 0) {
+        const savedCount = extractAttachments(email, outputDir);
+        totalAttachmentsSaved += savedCount;
+      } else {
+        // Export email as EML if no attachments
+        if (exportEmailAsEML(email, outputDir)) {
+          totalEmailsExported++;
+        }
+      }
+    }
+
+    // Summary
+    Logger.info('\n=== Summary ===');
+    Logger.success(`Total emails found: ${emails.length}`);
+    Logger.success(`Total attachments saved: ${totalAttachmentsSaved}`);
+    Logger.success(`Total emails exported: ${totalEmailsExported}`);
+    Logger.success(`Output directory: ${outputDir}`);
+    Logger.info('=== Mail Invoice Extractor Completed ===');
+
+  } catch (error) {
+    Logger.error('Fatal error in main function', error);
+    process.exit(1);
+  }
+}
+
+// Run the script
+main().catch((error) => {
+  Logger.error('Unhandled error', error);
+  process.exit(1);
+});
+
+
