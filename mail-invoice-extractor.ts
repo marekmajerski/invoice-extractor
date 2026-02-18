@@ -59,21 +59,30 @@ class Logger {
   }
 }
 
-// Get previous month date range
-function getPreviousMonthRange(): { startDate: Date; endDate: Date; yearMonth: string } {
+// Get date range for a specific month
+// If monthOffset = 0, returns current month
+// If monthOffset = -1, returns previous month
+// If monthOffset = -2, returns 2 months ago, etc.
+function getMonthRange(monthOffset: number = -1): { startDate: Date; endDate: Date; yearMonth: string } {
   const now = new Date();
-  const firstDayCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastDayPreviousMonth = new Date(firstDayCurrentMonth.getTime() - 1);
-  const firstDayPreviousMonth = new Date(lastDayPreviousMonth.getFullYear(), lastDayPreviousMonth.getMonth(), 1);
+  const targetDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
 
-  const year = firstDayPreviousMonth.getFullYear();
-  const month = String(firstDayPreviousMonth.getMonth() + 1).padStart(2, '0');
+  const firstDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1);
+  const lastDay = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0);
+
+  const year = firstDay.getFullYear();
+  const month = String(firstDay.getMonth() + 1).padStart(2, '0');
 
   return {
-    startDate: firstDayPreviousMonth,
-    endDate: lastDayPreviousMonth,
+    startDate: firstDay,
+    endDate: lastDay,
     yearMonth: `${year}-${month}`,
   };
+}
+
+// Backward compatibility
+function getPreviousMonthRange(): { startDate: Date; endDate: Date; yearMonth: string } {
+  return getMonthRange(-1);
 }
 
 // Sanitize filename
@@ -338,8 +347,15 @@ async function main(): Promise<void> {
     }
 
     // Get previous month range
-    const { startDate, endDate, yearMonth } = getPreviousMonthRange();
-    Logger.info(`Processing emails from: ${yearMonth}`);
+    // Check for command line argument to specify month offset
+    // Usage: npm start -- 0 (current month), npm start -- -1 (previous month), etc.
+    const monthOffset = process.argv[2] ? parseInt(process.argv[2]) : 0;
+    const monthName = monthOffset === 0 ? 'current month' :
+                      monthOffset === -1 ? 'previous month' :
+                      `${Math.abs(monthOffset)} months ago`;
+
+    const { startDate, endDate, yearMonth } = getMonthRange(monthOffset);
+    Logger.info(`Processing emails from: ${yearMonth} (${monthName})`);
     Logger.info(`Date range: ${startDate.toDateString()} to ${endDate.toDateString()}`);
 
     // Create output directory
@@ -349,7 +365,12 @@ async function main(): Promise<void> {
     const emails = searchEmails(startDate, endDate, config.keywords);
 
     if (emails.length === 0) {
-      Logger.warn('No matching emails found');
+      Logger.warn('No matching emails found in this date range');
+      Logger.info(`💡 Tip: To search a different month, run: npm start -- OFFSET`);
+      Logger.info(`   Examples:`);
+      Logger.info(`   - Current month: npm start -- 0`);
+      Logger.info(`   - Previous month: npm start -- -1`);
+      Logger.info(`   - 2 months ago: npm start -- -2`);
       Logger.info('=== Mail Invoice Extractor Completed ===');
       return;
     }

@@ -68,11 +68,18 @@ For better file system access:
 #### Option 1: TypeScript Script (Recommended for developers)
 
 ```bash
+# Extract invoices from current month (default)
 npm start
+
+# Extract from previous month
+npm start -- -1
+
+# Extract from 2 months ago
+npm start -- -2
 ```
 
 This will:
-1. Search your Mail.app inbox for emails from the previous month
+1. Search your Mail.app inbox for emails from the specified month
 2. Look for invoice-related keywords in subject or body
 3. Extract all attachments or export emails as .eml files
 4. Save everything to `~/Desktop/invoices/YYYY-MM/` folder
