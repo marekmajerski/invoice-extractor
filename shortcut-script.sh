@@ -3,6 +3,10 @@
 # Invoice Extractor - Shortcut Script
 # Copy this entire script into Shortcuts.app "Run Shell Script" action
 
+# Load nvm (Node Version Manager)
+export NVM_DIR="/Users/marekmajerski/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
 # Use absolute path (Shortcuts runs in restricted context)
 cd /Users/marekmajerski/Github/invoice-extractor || {
     echo "❌ ERROR: Cannot find project directory"
@@ -10,9 +14,6 @@ cd /Users/marekmajerski/Github/invoice-extractor || {
     echo "Current directory: $(pwd)"
     exit 1
 }
-
-# Add common npm locations to PATH
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
 # Check if npm is available
 if ! command -v npm &> /dev/null; then
