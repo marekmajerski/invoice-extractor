@@ -88,6 +88,16 @@ For non-technical users, we provide ready-to-use macOS Shortcuts:
 
 See **[SHORTCUTS_GUIDE.md](SHORTCUTS_GUIDE.md)** for complete instructions.
 
+#### Option 3: TypeScript via Shortcuts (Best of both worlds)
+
+Run the powerful TypeScript script with Shortcuts.app convenience:
+
+1. **Full TypeScript features** - Better performance, more functionality
+2. **Shortcuts convenience** - Menu bar access, keyboard shortcuts, automation
+3. **Easy to set up** - Just add a "Run Shell Script" action
+
+See **[SHORTCUTS_RUN_TYPESCRIPT.md](SHORTCUTS_RUN_TYPESCRIPT.md)** for setup guide.
+
 ### Available Commands
 
 ```bash
@@ -181,6 +191,7 @@ const config: Config = {
 - **[Shortcuts Guide](SHORTCUTS_GUIDE.md)** - Complete guide for macOS Shortcuts
 - **[Step-by-Step Tutorial](SHORTCUTS_STEP_BY_STEP.md)** - Detailed walkthrough
 - **[AppleScript Files](applescripts/)** - Ready-to-use scripts
+- **[Run TypeScript via Shortcuts](SHORTCUTS_RUN_TYPESCRIPT.md)** - Best of both worlds
 
 ## 🐛 Troubleshooting
 
