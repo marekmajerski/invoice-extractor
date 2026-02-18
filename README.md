@@ -75,7 +75,7 @@ This will:
 1. Search your Mail.app inbox for emails from the previous month
 2. Look for invoice-related keywords in subject or body
 3. Extract all attachments or export emails as .eml files
-4. Save everything to `invoices/YYYY-MM/` folder
+4. Save everything to `~/Desktop/invoices/YYYY-MM/` folder
 5. Display a summary of results
 
 #### Option 2: macOS Shortcuts (No coding required)

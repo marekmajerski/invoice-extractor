@@ -39,19 +39,19 @@ on run {input, parameters}
 	-- Keywords to search for
 	set keywords to {"invoice", "faktura", "credit memo", "credit note", "receipt", "bill", "statement", "payment", "rachunek", "paragon"}
 	
-	-- Create output directory
+	-- Create output directory on Desktop
 	set monthStr to text -2 thru -1 of ("0" & targetMonth)
-	set outputFolder to (path to home folder as text) & "invoices:" & targetYear & "-" & monthStr & ":"
-	
+	set outputFolder to (path to desktop folder as text) & "invoices:" & targetYear & "-" & monthStr & ":"
+
 	tell application "Finder"
 		if not (exists folder outputFolder) then
 			try
-				make new folder at ((path to home folder as text) & "invoices:") with properties {name:targetYear & "-" & monthStr}
+				make new folder at ((path to desktop folder as text) & "invoices:") with properties {name:targetYear & "-" & monthStr}
 			on error
-				if not (exists folder ((path to home folder as text) & "invoices:")) then
-					make new folder at (path to home folder) with properties {name:"invoices"}
+				if not (exists folder ((path to desktop folder as text) & "invoices:")) then
+					make new folder at (path to desktop folder) with properties {name:"invoices"}
 				end if
-				make new folder at ((path to home folder as text) & "invoices:") with properties {name:targetYear & "-" & monthStr}
+				make new folder at ((path to desktop folder as text) & "invoices:") with properties {name:targetYear & "-" & monthStr}
 			end try
 		end if
 	end tell
@@ -109,7 +109,7 @@ on run {input, parameters}
 		end repeat
 	end tell
 	
-	return "Found " & emailCount & " emails with " & attachmentCount & " attachments saved to invoices/" & targetYear & "-" & monthStr
+	return "Found " & emailCount & " emails with " & attachmentCount & " attachments saved to Desktop/invoices/" & targetYear & "-" & monthStr
 end run
 
 -- Helper function to format date
